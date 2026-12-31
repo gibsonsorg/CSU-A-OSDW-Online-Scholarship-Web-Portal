@@ -3,8 +3,52 @@
 @php
     $currentStudent = auth()->user();
     $studentEmail = $currentStudent?->email ?? 'No email on file';
+    $studentName = trim((string) ($currentStudent?->name ?? '')) ?: 'Student';
+    $studentId = trim((string) ($currentStudent?->student_id ?? ''));
     $studentNotifications = $currentStudent ? $currentStudent->studentNotifications()->orderByDesc('created_at')->get() : collect();
     $unreadNotificationCount = $studentNotifications->whereNull('read_at')->count();
+
+    $formatSidebarName = function (string $name): string {
+        $normalized = preg_replace('/\s+/', ' ', trim($name));
+        if ($normalized === '') {
+            return '';
+        }
+
+        $parts = preg_split('/\s+/', $normalized, -1, PREG_SPLIT_NO_EMPTY);
+        $formatted = [];
+
+        foreach ($parts as $part) {
+            $token = trim($part);
+            $lowerToken = strtolower($token);
+
+            if (preg_match('/^(jr|sr)$/i', $lowerToken)) {
+                $formatted[] = strtoupper(substr($lowerToken, 0, 1)) . substr(strtolower($lowerToken), 1);
+                continue;
+            }
+
+            if (preg_match('/^(jr\.?|sr\.?|ii|iii|iv|v)$/i', $lowerToken)) {
+                $normalizedSuffix = strtoupper(str_replace('.', '', $lowerToken));
+                $formatted[] = $normalizedSuffix;
+                continue;
+            }
+
+            $formatted[] = preg_replace_callback('/[A-Za-z]+(?:[\'\-][A-Za-z]+)*/u', function ($matches) {
+                $segment = $matches[0];
+
+                if (preg_match('/^[A-Z]+$/', $segment)) {
+                    return $segment;
+                }
+
+                return preg_replace_callback('/[A-Za-z]+/u', function ($innerMatches) {
+                    return ucfirst(strtolower($innerMatches[0]));
+                }, $segment);
+            }, $token);
+        }
+
+        return implode(' ', $formatted);
+    };
+
+    $displayStudentName = $formatSidebarName($studentName);
 @endphp
 
 <nav id="studentSidebar" class="student-sidebar-nav">
@@ -38,11 +82,18 @@
         <div class="student-sidebar-footer">
             <div class="student-sidebar-divider"></div>
 
-            <div class="student-sidebar-user-card">
-                <div class="student-sidebar-user-meta">
-                    <span class="student-sidebar-avatar" aria-hidden="true">{{ strtoupper(substr(($currentStudent->name ?? $studentEmail), 0, 1)) }}</span>
-                    <span class="student-sidebar-email" title="{{ $studentEmail }}">{{ Str::limit($studentEmail, 20, '...') }}</span>
+            <div class="student-sidebar-profile-summary" aria-label="Student account summary">
+                <div class="student-sidebar-profile-line">
+                    <span class="student-sidebar-profile-key">Student ID:</span>
+                    <span class="student-sidebar-profile-value" title="{{ $studentId !== '' ? $studentId : 'N/A' }}">{{ $studentId !== '' ? $studentId : 'N/A' }}</span>
                 </div>
+                <div class="student-sidebar-profile-line">
+                    <span class="student-sidebar-profile-value" title="{{ $displayStudentName }}">{{ $displayStudentName }}</span>
+                </div>
+            </div>
+
+            <div class="student-sidebar-user-card">
+                <span class="student-sidebar-email" title="{{ $studentEmail }}">{{ $studentEmail }}</span>
 
                 <button type="button" class="student-sidebar-bell" aria-label="View notifications" data-student-bell>
                     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -205,37 +256,58 @@
         border-radius: 12px;
         padding: 8px 10px;
         margin-top: 2px;
-    }
-
-    .student-sidebar-user-meta {
-        display: flex;
-        align-items: center;
-        gap: 8px;
         min-width: 0;
-        flex: 1;
     }
 
-    .student-sidebar-avatar {
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.12);
-        color: #fff;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 0.75rem;
-        font-weight: 700;
-        flex-shrink: 0;
+    .student-sidebar-profile-summary {
+        display: grid;
+        gap: 6px;
+        margin: 0 0 12px;
+        padding: 0 2px;
+        color: rgba(255, 255, 255, 0.79);
+        font-family: inherit;
+        font-size: 0.80rem;
+        font-weight: 400;
+        line-height: 1.45;
+        text-align: left;
+    }
+
+    .student-sidebar-profile-line {
+        display: flex;
+        align-items: baseline;
+        gap: 0.35rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    .student-sidebar-profile-key {
+        color: rgba(255, 255, 255, 0.85);
+        font-family: inherit;
+        font-size: inherit;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .student-sidebar-profile-summary .student-sidebar-profile-value {
+        color: rgba(255, 255, 255, 0.92);
+        font-family: inherit;
+        font-size: inherit;
+        font-weight: 500;
+        line-height: inherit;
+        overflow-wrap: anywhere;
+        word-break: break-word;
     }
 
     .student-sidebar-email {
         color: rgba(255, 255, 255, 0.82);
         font-size: 0.74rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        line-height: 1.5;
+        flex: 1;
         min-width: 0;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        white-space: normal;
     }
 
     .student-sidebar-bell {

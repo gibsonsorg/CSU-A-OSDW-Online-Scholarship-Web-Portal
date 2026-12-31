@@ -28,6 +28,8 @@ class RegistrationTest extends TestCase
         Mail::fake();
 
         $response = $this->post('/register', [
+            'name' => 'Test User',
+            'student_id' => '23-11941',
             'email' => 'test.user@example.com',
             'password' => 'StrongP@ssword9',
             'password_confirmation' => 'StrongP@ssword9',
@@ -48,6 +50,8 @@ class RegistrationTest extends TestCase
         Mail::fake();
 
         $response = $this->post('/register', [
+            'name' => 'Temporary User',
+            'student_id' => '23-11942',
             'email' => 'temporary.user@example.com',
             'password' => 'StrongP@ssword9',
             'password_confirmation' => 'StrongP@ssword9',
@@ -96,6 +100,64 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'not-an-email']);
     }
 
+    public function test_registration_requires_full_name_and_student_id(): void
+    {
+        $response = $this->post('/register', [
+            'name' => ' ',
+            'student_id' => '   ',
+            'email' => 'missing.identity@example.com',
+            'password' => 'StrongP@ssword9',
+            'password_confirmation' => 'StrongP@ssword9',
+        ]);
+
+        $response->assertSessionHasErrors(['name', 'student_id']);
+        $this->assertDatabaseMissing('users', ['email' => 'missing.identity@example.com']);
+    }
+
+    public function test_duplicate_student_id_is_rejected_for_unrelated_accounts(): void
+    {
+        User::factory()->approved()->create([
+            'email' => 'existing.student@example.com',
+            'student_id' => '23-11941',
+            'name' => 'Existing Student',
+        ]);
+
+        $response = $this->post('/register', [
+            'name' => 'Different Student',
+            'student_id' => '23-11941',
+            'email' => 'different.student@example.com',
+            'password' => 'StrongP@ssword9',
+            'password_confirmation' => 'StrongP@ssword9',
+        ]);
+
+        $response->assertSessionHasErrors(['student_id']);
+        $this->assertDatabaseMissing('users', ['email' => 'different.student@example.com']);
+    }
+
+    public function test_rejected_student_id_can_be_reused_for_a_retry(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'retry.student@example.com',
+            'name' => 'Retry Student',
+            'student_id' => '23-11980',
+            'account_status' => 'rejected',
+            'rejection_reason' => 'Incomplete requirements',
+            'registered_attempt' => 1,
+        ]);
+
+        $response = $this->post('/register', [
+            'name' => 'Retry Student',
+            'student_id' => '23-11980',
+            'email' => 'retry.student@example.com',
+            'password' => 'StrongP@ssword9',
+            'password_confirmation' => 'StrongP@ssword9',
+        ]);
+
+        $response->assertRedirect(route('verification.code'));
+        $this->assertSame('23-11980', $user->fresh()->student_id);
+        $this->assertSame('Retry Student', $user->fresh()->name);
+    }
+
     public function test_approved_duplicate_registration_is_rejected(): void
     {
         User::factory()->approved()->create([
@@ -104,6 +166,8 @@ class RegistrationTest extends TestCase
         ]);
 
         $response = $this->post('/register', [
+            'name' => 'Approved User',
+            'student_id' => '23-11943',
             'email' => 'approved.user@example.com',
             'password' => 'StrongP@ssword9',
             'password_confirmation' => 'StrongP@ssword9',
@@ -119,6 +183,8 @@ class RegistrationTest extends TestCase
         Mail::fake();
 
         $this->post('/register', [
+            'name' => 'Test User',
+            'student_id' => '23-11941',
             'email' => 'test.user@example.com',
             'password' => 'StrongP@ssword9',
             'password_confirmation' => 'StrongP@ssword9',
@@ -162,6 +228,24 @@ class RegistrationTest extends TestCase
         $response->assertRedirect(route('dashboard', absolute: false));
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull($user->fresh()->email_verified_at);
+    }
+
+    public function test_student_sidebar_displays_full_email_without_avatar(): void
+    {
+        $user = User::factory()->approved()->create([
+            'name' => 'Jade Deleon Unciano Jr',
+            'student_id' => '23-32321',
+            'email' => 'jebsonsab@gmail.com',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('dashboard', ['section' => 'acad']));
+
+        $response->assertOk();
+        $response->assertSee('Student ID:');
+        $response->assertSee('23-32321');
+        $response->assertSee('Jade Deleon Unciano Jr');
+        $response->assertSee('jebsonsab@gmail.com');
+        $response->assertDontSee('student-sidebar-avatar');
     }
 
     public function test_verification_accepts_the_code_reported_in_email(): void

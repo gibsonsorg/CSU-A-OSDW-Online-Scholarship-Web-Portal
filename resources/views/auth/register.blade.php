@@ -110,6 +110,22 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="regName">FULL NAME</label>
+                    <input type="text" id="regName" name="name" placeholder="Enter your full name" value="{{ old('name') }}" required>
+                    @error('name')
+                        <div class="error-message">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="form-group">
+                    <label for="regStudentId">STUDENT ID</label>
+                    <input type="text" id="regStudentId" name="student_id" placeholder="e.g., 23-11941" value="{{ old('student_id') }}" required>
+                    @error('student_id')
+                        <div class="error-message">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="form-group">
                     <label for="regEmail">EMAIL ADDRESS</label>
                     <input type="email" id="regEmail" name="email" placeholder="Enter your email address" value="{{ old('email') }}" required>
                     @error('email')

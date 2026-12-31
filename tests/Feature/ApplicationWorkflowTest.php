@@ -1532,7 +1532,8 @@ class ApplicationWorkflowTest extends TestCase
             'user_id' => $student->id,
             'first_name' => 'Latest',
             'middle_name' => 'Non',
-            'last_name' => 'Student',
+            'last_name' => 'Student Jr',
+            'suffix' => 'Jr',
             'sex' => 'Female',
             'status' => 'Married',
             'email' => $student->email,
@@ -1552,17 +1553,67 @@ class ApplicationWorkflowTest extends TestCase
 
         $academicResponse = $this->actingAs($student)->getJson(route('student.application-prefill', ['grant_type' => 'academic']));
         $academicResponse->assertOk();
-        $academicResponse->assertJsonPath('data.first_name', 'Latest');
-        $academicResponse->assertJsonPath('data.last_name', 'Student');
+        $academicResponse->assertJsonMissingPath('data.first_name');
+        $academicResponse->assertJsonMissingPath('data.middle_name');
+        $academicResponse->assertJsonMissingPath('data.last_name');
+        $academicResponse->assertJsonMissingPath('data.suffix');
+        $academicResponse->assertJsonMissingPath('data.student_id_number');
         $academicResponse->assertJsonMissingPath('data.family_background');
 
         $nonAcademicResponse = $this->actingAs($student)->getJson(route('student.application-prefill', ['grant_type' => 'non-academic']));
         $nonAcademicResponse->assertOk();
         $nonAcademicResponse->assertJsonPath('data.first_name', 'Latest');
+        $nonAcademicResponse->assertJsonPath('data.last_name', 'Student Jr');
         $nonAcademicResponse->assertJsonPath('data.home_address', 'Latest Non-Academic Address');
         $nonAcademicResponse->assertJsonMissingPath('data.family_background');
 
         $this->assertTrue($latestNonAcademic->created_at->greaterThan($olderAcademic->created_at));
+    }
+
+    public function test_academic_form_uses_authenticated_name_and_student_identity(): void
+    {
+        $student = User::factory()->approved()->create([
+            'name' => 'Jade Deleon Unciano Jr',
+            'email' => 'jade.student@example.com',
+            'student_id' => '23-32321',
+        ]);
+
+        StudentProfile::create([
+            'user_id' => $student->id,
+            'first_name' => 'Old',
+            'middle_name' => 'Profile',
+            'last_name' => 'Unciano Jr',
+            'suffix' => 'Jr',
+            'sex' => 'Female',
+            'status' => 'Single',
+            'email' => 'old-profile@example.com',
+            'student_id_number' => '00-00000',
+            'course' => 'BSIT',
+            'year_level' => '1st Year',
+            'scholarship_name' => 'Old Scholarship',
+            'scholarship_type' => 'Academic',
+            'grant_type' => 'academic',
+            'application_status' => 'approved',
+        ]);
+
+        $response = $this->actingAs($student)->withSession([
+            '_old_input' => [
+                'first_name' => 'Forged',
+                'middle_name' => 'Old',
+                'last_name' => 'Unciano Jr',
+                'suffix' => '',
+                'email' => 'forged@example.com',
+                'student_id_number' => '00-00000',
+            ],
+        ])->get(route('dashboard', ['section' => 'acad']));
+
+        $response->assertOk();
+        $response->assertSee('name="first_name" value="Jade" readonly', false);
+        $response->assertSee('name="middle_name" value="Deleon" readonly', false);
+        $response->assertSee('name="last_name" value="Unciano" readonly', false);
+        $response->assertSee('name="suffix" value="Jr" readonly', false);
+        $response->assertSee('name="email" value="jade.student@example.com"', false);
+        $response->assertSee('name="student_id_number" value="23-32321" readonly', false);
     }
 
     public function test_static_academic_card_uses_existing_scholarship_id(): void

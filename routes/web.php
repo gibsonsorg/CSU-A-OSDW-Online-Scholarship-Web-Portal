@@ -105,6 +105,28 @@ Route::get('/dashboard', function () {
         ->orderBy('name')
         ->get();
 
+    $scholarshipRequiredDocuments = ['id' => [], 'name' => []];
+    Scholarship::whereIn('type', ['academic', 'non-academic'])
+        ->get()
+        ->each(function (Scholarship $scholarship) use (&$scholarshipRequiredDocuments) {
+            $documents = array_values(array_filter(array_map(function ($document) {
+                if (!is_string($document)) {
+                    return null;
+                }
+
+                $trimmed = trim($document);
+
+                return $trimmed === '' ? null : $trimmed;
+            }, (array) ($scholarship->required_documents ?? []))));
+
+            if ($documents === []) {
+                return;
+            }
+
+            $scholarshipRequiredDocuments['id'][(string) $scholarship->id] = $documents;
+            $scholarshipRequiredDocuments['name'][mb_strtolower(trim($scholarship->name))] = $documents;
+        });
+
     $scholarshipAvailabilityMessages = ['id' => [], 'name' => []];
     $scholarshipApplicationDateMessages = ['id' => [], 'name' => []];
     $scholarshipSlotCounts = ['id' => [], 'name' => []];
@@ -129,7 +151,7 @@ Route::get('/dashboard', function () {
             }
         });
 
-    return view('student.dashboard', compact('appliedScholarships', 'activeApplications', 'academicScholarshipIdMap', 'nonAcademicScholarshipIdMap', 'dynamicScholarships', 'scholarshipAvailabilityMessages', 'scholarshipApplicationDateMessages', 'scholarshipSlotCounts'));
+    return view('student.dashboard', compact('appliedScholarships', 'activeApplications', 'academicScholarshipIdMap', 'nonAcademicScholarshipIdMap', 'dynamicScholarships', 'scholarshipRequiredDocuments', 'scholarshipAvailabilityMessages', 'scholarshipApplicationDateMessages', 'scholarshipSlotCounts'));
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::get('/application-status', [StudentProfileController::class, 'applicationStatus'])

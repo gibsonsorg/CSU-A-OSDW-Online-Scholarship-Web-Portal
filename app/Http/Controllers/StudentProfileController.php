@@ -9,6 +9,7 @@ use App\Models\StudentProfile;
 use App\Models\User;
 use App\Mail\ApplicationReceivedMail;
 use App\Support\CourseCollegeDepartment;
+use App\Support\FullNameParser;
 use App\Support\ReligionOption;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -327,11 +328,6 @@ class StudentProfileController extends Controller
         }
 
         $academicFields = [
-            'first_name',
-            'middle_name',
-            'last_name',
-            'suffix',
-            'student_id_number',
             'course',
             'college_department',
             'year_level',
@@ -446,6 +442,30 @@ class StudentProfileController extends Controller
     public function store(Request $request)
     {
         try {
+            $user = Auth::user();
+            $request->merge([
+                'email' => $user?->email ?? $request->input('email'),
+                'student_id_number' => $user?->student_id ?? $request->input('student_id_number') ?? $request->input('id_number'),
+            ]);
+
+            if ($user) {
+                $parsedFullName = FullNameParser::parse($user->name ?? '');
+                $request->merge([
+                    'first_name' => $parsedFullName['first_name'] ?: $request->input('first_name'),
+                    'middle_name' => $parsedFullName['middle_name'] ?: $request->input('middle_name'),
+                    'last_name' => $parsedFullName['last_name'] ?: $request->input('last_name'),
+                    'suffix' => $parsedFullName['suffix'] ?: $request->input('suffix'),
+                    'id_number' => $user->student_id,
+                ]);
+
+                $submittedStudentId = trim((string) $request->input('student_id_number', ''));
+                if ($submittedStudentId !== '' && $submittedStudentId !== trim((string) $user->student_id)) {
+                    throw ValidationException::withMessages([
+                        'student_id_number' => ['The Student ID does not match the authenticated student record.'],
+                    ]);
+                }
+            }
+
             // Detect if this is an academic or non-academic scholarship form
             $scholarshipIdInput = $request->input('scholarship_id');
             $scholarshipNameInput = $request->input('scholarship_name');
@@ -472,9 +492,6 @@ class StudentProfileController extends Controller
             $isAcademic = $selectedScholarship
                 ? $selectedScholarship->type === 'academic'
                 : ($request->input('application_form_type') === 'academic' || $request->has('program'));
-            $request->merge([
-                'student_id_number' => $request->input('student_id_number') ?? $request->input('id_number') ?? Auth::user()?->student_id,
-            ]);
 
             // Build validation rules dynamically based on form type
             $validationRules = [
@@ -563,7 +580,22 @@ class StudentProfileController extends Controller
 
             $data['user_id'] = $user->id;
             $data['email'] = $user->email;
-            $data['suffix'] = trim((string) ($request->input('suffix') ?? '')) ?: null;
+
+            $requestSuffix = trim((string) ($request->input('suffix') ?? ''));
+            $requestLastName = trim((string) ($data['last_name'] ?? ''));
+            if ($requestSuffix !== '') {
+                $data['suffix'] = $requestSuffix;
+            } elseif ($requestLastName !== '') {
+                $parsedLastName = FullNameParser::parse($requestLastName);
+                $derivedSuffix = trim((string) ($parsedLastName['suffix'] ?? ''));
+                $data['suffix'] = $derivedSuffix !== '' ? $derivedSuffix : null;
+                if ($derivedSuffix !== '') {
+                    $data['last_name'] = trim((string) $parsedLastName['last_name']);
+                }
+            } else {
+                $data['suffix'] = null;
+            }
+
             $data['college_department'] = $this->resolveCollegeDepartment($data['course'] ?? null) ?? trim((string) ($request->input('college_department') ?? '')) ?: null;
             $data['campus'] = 'Aparri';
             $data['student_id_number'] = $request->input('student_id_number') ?? $request->input('id_number') ?? $user->student_id ?? null;

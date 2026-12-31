@@ -2,6 +2,9 @@
 const state = { acad: 1, non: 1 };
 
 const maxPages = { acad: 2, non: 2 };
+const academicIdentityFields = new Set([
+    'first_name', 'middle_name', 'last_name', 'suffix', 'email', 'student_id_number', 'id_number'
+]);
 const DRAFT_TTL_MS = 5 * 60 * 1000;
 const nonAcademicRequirementsMap = {
     'Athletic Scholarship': ['Certificate from the Sports Coordinator', 'Certificate of Adviser'],
@@ -24,6 +27,10 @@ const nonAcademicRequirementsMap = {
     'Open Heart Scholarship': ['Front and Back School ID'],
     'Talamayan Scholarship': ['Front and Back School ID']
 };
+const legacyAcademicRequiredDocuments = [
+    'Certificate of Grades (present semester)',
+    'Certificate of Enrollment (present semester)',
+];
 const siblingDeleteIconUrl = document.currentScript?.src
     ? new URL('../images/delete.png', document.currentScript.src).href
     : '/images/delete.png';
@@ -360,6 +367,7 @@ function applyFamilyBackgroundPrefill(form, familyBackground) {
 
 function applyPrefillValueToForm(form, fieldName, value) {
     if (!fieldName || value === null || value === undefined) return;
+    if (form.id === 'academicApplyForm' && academicIdentityFields.has(fieldName)) return;
     if (fieldName === 'family_background') {
         applyFamilyBackgroundPrefill(form, value);
         return;
@@ -587,6 +595,7 @@ function prepareReapplication(title, modalType, scholarshipId) {
     };
 
     Object.entries(values).forEach(([name, value]) => {
+        if (modalType === 'academic' && academicIdentityFields.has(name)) return;
         if (name === 'course') {
             setCourseValueForForm(form, value);
             updateCollegeDepartmentForForm(form);
@@ -854,6 +863,85 @@ function parseScholarshipDetails(description = '') {
     return { aboutText: formatDescriptionText(aboutText), requirements };
 }
 
+function openScholarshipSampleModal(documentName = 'Document Sample') {
+    const modal = document.getElementById('scholarshipSampleModal');
+    const titleEl = document.getElementById('scholarshipSampleTitle');
+    const sampleImage = document.getElementById('scholarshipSampleImage');
+    const emptyState = document.getElementById('scholarshipSampleEmptyState');
+
+    if (!modal || !titleEl || !sampleImage || !emptyState) return;
+
+    titleEl.textContent = documentName || 'Document Sample';
+    sampleImage.src = '';
+    sampleImage.hidden = true;
+    sampleImage.alt = `${documentName || 'Document'} sample`;
+    emptyState.textContent = 'Official sample not yet available.';
+    emptyState.hidden = false;
+
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+}
+
+function closeScholarshipSampleModal() {
+    const modal = document.getElementById('scholarshipSampleModal');
+    if (!modal) return;
+
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+}
+
+function resolveRequiredDocuments(card = null, title = '', scholarshipId = '', modalType = 'non') {
+    const datasetDocs = (() => {
+        try {
+            const parsed = JSON.parse(card?.dataset.requiredDocuments || '[]');
+            if (Array.isArray(parsed)) {
+                return parsed.filter(item => typeof item === 'string' && item.trim() !== '').map(item => item.trim());
+            }
+        } catch (error) {
+            // Ignore malformed dataset values and fall back to the database-backed lookup.
+        }
+        return [];
+    })();
+
+    if (card && Object.prototype.hasOwnProperty.call(card.dataset, 'requiredDocuments')) {
+        try {
+            if (Array.isArray(JSON.parse(card.dataset.requiredDocuments))) {
+                return datasetDocs;
+            }
+        } catch (error) {
+            // Continue to the scholarship-ID lookup when the card data is malformed.
+        }
+    }
+
+    if (datasetDocs.length > 0) {
+        return datasetDocs;
+    }
+
+    const resolvedScholarshipId = String(scholarshipId || card?.dataset.scholarshipId || '');
+    if (resolvedScholarshipId) {
+        const scholarshipDocuments = window.scholarshipRequiredDocuments?.id?.[resolvedScholarshipId];
+        if (Array.isArray(scholarshipDocuments)) {
+            return scholarshipDocuments;
+        }
+
+        if (modalType === 'non' && Array.isArray(nonAcademicRequirementsMap[title])) {
+            return nonAcademicRequirementsMap[title];
+        }
+
+        return modalType === 'academic' ? legacyAcademicRequiredDocuments : [];
+    }
+
+    if (modalType === 'non' && Array.isArray(nonAcademicRequirementsMap[title])) {
+        return nonAcademicRequirementsMap[title];
+    }
+
+    if (modalType === 'academic') {
+        return legacyAcademicRequiredDocuments;
+    }
+
+    return [];
+}
+
 function openScholarshipDetailsModal(title, description, modalType = 'non', card = null) {
     const modal = document.getElementById('scholarshipDetailsModal');
     const titleEl = document.getElementById('detailsScholarshipTitle');
@@ -863,6 +951,9 @@ function openScholarshipDetailsModal(title, description, modalType = 'non', card
     const descEl = document.getElementById('detailsScholarshipDescription');
     const requirementsEl = document.getElementById('detailsScholarshipRequirements');
     const documentsEl = document.getElementById('detailsScholarshipDocuments');
+    const sampleButton = document.getElementById('detailsScholarshipSampleButton');
+    const howToApplyToggle = document.getElementById('scholarshipHowToApplyToggle');
+    const howToApplyContent = document.getElementById('scholarshipHowToApply');
 
     if (modal && titleEl && descEl) {
         const details = parseScholarshipDetails(description);
@@ -871,6 +962,7 @@ function openScholarshipDetailsModal(title, description, modalType = 'non', card
         const metaTag = card?.querySelector('.meta-chip')?.textContent?.trim() || '';
         const cardImage = card?.querySelector('.card-icon img');
         const cardImageSrc = card?.dataset.image || cardImage?.getAttribute('src') || '';
+        const scholarshipId = card?.dataset.scholarshipId || (modalType === 'academic' ? window.academicScholarshipIdMap : window.nonAcademicScholarshipIdMap)?.[title] || '';
 
         titleEl.textContent = title || 'Scholarship Details';
         descEl.innerHTML = details.aboutText;
@@ -891,22 +983,62 @@ function openScholarshipDetailsModal(title, description, modalType = 'non', card
         }
 
         if (documentsEl) {
-            let documents = [];
-            try { documents = JSON.parse(card?.dataset.requiredDocuments || '[]'); } catch (error) { documents = []; }
-            if (modalType === 'academic') {
-                documents = [
-                    'Certificate of Grades (present semester)',
-                    'Certificate of Enrollment (present semester)',
-                ];
-            } else if (nonAcademicRequirementsMap[title]) {
-                documents = nonAcademicRequirementsMap[title];
-            }
+            const configuredDocuments = resolveRequiredDocuments(card, title, scholarshipId, modalType);
+            const combinedInstructionPattern = /all documents must be combined into a single (?:pdf|docx)\b/i;
+            const usesCombinedDocumentSample = configuredDocuments.some(item => combinedInstructionPattern.test(item));
+            const documents = configuredDocuments.filter(item => !combinedInstructionPattern.test(item));
             documentsEl.innerHTML = '';
-            (documents.length ? documents : ['No specific documents are listed for this scholarship yet.']).forEach(item => {
+
+            if (documents.length === 0) {
                 const li = document.createElement('li');
-                li.textContent = item;
+                li.textContent = 'No specific documents are listed for this scholarship yet.';
                 documentsEl.appendChild(li);
-            });
+            } else {
+                documents.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = 'detail-document-item';
+
+                    const label = document.createElement('span');
+                    label.className = 'detail-document-label';
+
+                    const check = document.createElement('span');
+                    check.className = 'detail-document-check';
+                    check.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 10.4L8.25 13.65L15.1 6.8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+
+                    const name = document.createElement('strong');
+                    name.textContent = item;
+
+                    label.appendChild(check);
+                    label.appendChild(name);
+                    li.appendChild(label);
+
+                    if (!usesCombinedDocumentSample) {
+                        const sampleButton = document.createElement('button');
+                        sampleButton.type = 'button';
+                        sampleButton.className = 'detail-document-link';
+                        sampleButton.textContent = 'View Sample';
+                        sampleButton.setAttribute('aria-label', `View sample for ${item}`);
+                        sampleButton.addEventListener('click', function () {
+                            openScholarshipSampleModal(item);
+                        });
+                        li.appendChild(sampleButton);
+                    }
+
+                    documentsEl.appendChild(li);
+                });
+            }
+
+            if (sampleButton) {
+                sampleButton.hidden = documents.length === 0 || !usesCombinedDocumentSample;
+                sampleButton.dataset.scholarshipTitle = title || 'Scholarship';
+                sampleButton.setAttribute('aria-label', `View combined document sample for ${title || 'this scholarship'}`);
+            }
+        }
+
+        if (howToApplyToggle && howToApplyContent) {
+            howToApplyContent.hidden = true;
+            howToApplyToggle.setAttribute('aria-expanded', 'false');
+            howToApplyToggle.textContent = 'View Details';
         }
 
         if (subtitleEl) {
@@ -950,21 +1082,22 @@ function openScholarshipDetailsModal(title, description, modalType = 'non', card
         }
 
         const grantType = modalType === 'academic' ? 'academic' : 'non-academic';
-        const scholarshipId = card?.dataset.scholarshipId
+        const applicationScholarshipId = card?.dataset.scholarshipId
             || (modalType === 'academic' ? window.academicScholarshipIdMap : window.nonAcademicScholarshipIdMap)?.[title]
+            || scholarshipId
             || '';
-        const application = findAppliedScholarship(scholarshipId, grantType);
+        const application = findAppliedScholarship(applicationScholarshipId, grantType);
         const applyButton = document.getElementById('detailsApplyBtn');
         const availabilityMessageEl = document.getElementById('detailsAvailabilityMessage');
-        const normalizedTitle = String(title || '').toLowerCase().replace(/\s+/g, ' ').trim();
-        const availabilityMessage = window.scholarshipAvailabilityMessages?.id?.[String(scholarshipId)]
-            || window.scholarshipAvailabilityMessages?.name?.[normalizedTitle]
+        const applicationNormalizedTitle = String(title || '').toLowerCase().replace(/\s+/g, ' ').trim();
+        const availabilityMessage = window.scholarshipAvailabilityMessages?.id?.[String(applicationScholarshipId)]
+            || window.scholarshipAvailabilityMessages?.name?.[applicationNormalizedTitle]
             || '';
-        const applicationDateMessage = window.scholarshipApplicationDateMessages?.id?.[String(scholarshipId)]
-            || window.scholarshipApplicationDateMessages?.name?.[normalizedTitle]
+        const applicationDateMessage = window.scholarshipApplicationDateMessages?.id?.[String(applicationScholarshipId)]
+            || window.scholarshipApplicationDateMessages?.name?.[applicationNormalizedTitle]
             || '';
         modal.dataset.modalType = modalType;
-        modal.dataset.scholarshipId = scholarshipId;
+        modal.dataset.scholarshipId = applicationScholarshipId;
         modal.dataset.grantType = grantType;
         if (applyButton) {
             const isLocked = Boolean(application?.locked);
@@ -1912,6 +2045,39 @@ document.addEventListener('DOMContentLoaded', function(){
     if (detailsCloseBtn) detailsCloseBtn.addEventListener('click', closeScholarshipDetailsModal);
     const detailsModal = document.getElementById('scholarshipDetailsModal');
     if (detailsModal) detailsModal.addEventListener('click', function(e){ if (e.target === detailsModal) closeScholarshipDetailsModal(); });
+
+    const scholarshipHowToApplyToggle = document.getElementById('scholarshipHowToApplyToggle');
+    const scholarshipHowToApplyContent = document.getElementById('scholarshipHowToApply');
+    if (scholarshipHowToApplyToggle && scholarshipHowToApplyContent) {
+        scholarshipHowToApplyToggle.addEventListener('click', function () {
+            const isOpen = !scholarshipHowToApplyContent.hidden;
+            scholarshipHowToApplyContent.hidden = isOpen;
+            scholarshipHowToApplyToggle.setAttribute('aria-expanded', String(!isOpen));
+            scholarshipHowToApplyToggle.textContent = isOpen ? 'View Details' : 'See Less';
+        });
+    }
+
+    const sampleModal = document.getElementById('scholarshipSampleModal');
+    const sampleCloseBtn = document.getElementById('scholarshipSampleModalClose');
+    const sampleDoneBtn = document.getElementById('scholarshipSampleModalDone');
+    const requiredDocumentsSampleButton = document.getElementById('detailsScholarshipSampleButton');
+    if (requiredDocumentsSampleButton) requiredDocumentsSampleButton.addEventListener('click', function () {
+        openScholarshipSampleModal(`${this.dataset.scholarshipTitle || 'Scholarship'} Document Sample`);
+    });
+    if (sampleCloseBtn) sampleCloseBtn.addEventListener('click', closeScholarshipSampleModal);
+    if (sampleDoneBtn) sampleDoneBtn.addEventListener('click', closeScholarshipSampleModal);
+    if (sampleModal) sampleModal.addEventListener('click', function (event) { if (event.target === sampleModal) closeScholarshipSampleModal(); });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            if (sampleModal && sampleModal.classList.contains('open')) {
+                closeScholarshipSampleModal();
+                return;
+            }
+            if (detailsModal && detailsModal.classList.contains('open')) {
+                closeScholarshipDetailsModal();
+            }
+        }
+    });
 
     const detailsApplyBtn = document.getElementById('detailsApplyBtn');
     if (detailsApplyBtn) detailsApplyBtn.addEventListener('click', async function(){

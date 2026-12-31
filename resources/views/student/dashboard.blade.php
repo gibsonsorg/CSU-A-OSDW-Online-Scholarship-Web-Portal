@@ -146,6 +146,253 @@
             box-shadow: 0 14px 26px rgba(124, 18, 31, 0.28);
             filter: brightness(1.02);
         }
+
+        .scholarship-details-modal .detail-document-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin: 0;
+            padding: 0.15rem 0;
+        }
+
+        .scholarship-details-modal .detail-document-label {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex: 1 1 auto;
+            min-width: 0;
+            color: #2e2a29;
+        }
+
+        .scholarship-details-modal .detail-document-check {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #15803d;
+            flex-shrink: 0;
+            width: 1.2rem;
+            height: 1.2rem;
+        }
+
+        .scholarship-details-modal .detail-document-check svg {
+            width: 1.1rem;
+            height: 1.1rem;
+            display: block;
+        }
+
+        .scholarship-details-modal .detail-document-link {
+            flex-shrink: 0;
+            border: 1px solid #bfd9c2;
+            background: #f0faf2;
+            color: #14532d;
+            border-radius: 999px;
+            padding: 0.28rem 0.7rem;
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+        }
+
+        #detailsScholarshipSampleButton {
+            align-self: flex-end;
+            margin-top: 0.25rem;
+        }
+
+        .scholarship-details-modal .detail-document-link:hover {
+            background: #dff4e5;
+            transform: translateY(-1px);
+        }
+
+        .scholarship-details-modal .detail-howto-toggle {
+            border: 1px solid #edd8b5;
+            background: #fff7ed;
+            border-radius: 999px;
+            color: #7c3d0f;
+            padding: 0.5rem 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            width: fit-content;
+        }
+
+        .scholarship-details-modal .detail-howto-toggle:hover {
+            background: #feedd3;
+        }
+
+        .scholarship-details-modal .detail-howto-steps {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+        }
+
+        .scholarship-details-modal .detail-howto-step {
+            display: grid;
+            grid-template-columns: 1.9rem minmax(0, 1fr);
+            gap: 0.65rem;
+            align-items: flex-start;
+        }
+
+        .scholarship-details-modal .detail-step-number {
+            width: 1.9rem;
+            height: 1.9rem;
+            border-radius: 50%;
+            background: #f6efe8;
+            border: 2px solid #b46d3a;
+            color: #5d0f1d;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.95rem;
+            line-height: 1;
+        }
+
+        .scholarship-details-modal .detail-step-copy {
+            min-width: 0;
+        }
+
+        .scholarship-details-modal .detail-step-copy strong {
+            display: block;
+            margin-bottom: 0.1rem;
+            color: #2d201d;
+        }
+
+        .scholarship-details-modal .detail-step-copy p {
+            margin: 0;
+            line-height: 1.45;
+            color: #5f514c;
+        }
+
+        .scholarship-sample-modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.48);
+            padding: 1rem;
+            z-index: 450;
+        }
+
+        .scholarship-sample-modal.open {
+            display: flex;
+        }
+
+        .scholarship-sample-modal .modal-card {
+            width: min(560px, 92vw);
+            background: #fff;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
+            border: 1px solid rgba(122, 86, 62, 0.12);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .scholarship-sample-modal .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.8rem;
+            padding: 1rem 1rem 0.5rem;
+            border-bottom: 1px solid #efe7df;
+        }
+
+        .scholarship-sample-modal .modal-header h3 {
+            margin: 0;
+            font-size: 1.15rem;
+            color: #2b201d;
+        }
+
+        .scholarship-sample-modal .modal-close {
+            border: none;
+            background: transparent;
+            width: 2.2rem;
+            height: 2.2rem;
+            border-radius: 999px;
+            color: #5f514c;
+            font-size: 1.15rem;
+            cursor: pointer;
+        }
+
+        .scholarship-sample-modal .modal-close:hover {
+            background: #f7efe7;
+        }
+
+        .scholarship-sample-modal .modal-content {
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .scholarship-sample-modal .sample-preview {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            min-height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .scholarship-sample-modal .sample-preview img {
+            max-width: 100%;
+            max-height: 220px;
+            object-fit: contain;
+            display: block;
+            border-radius: 10px;
+        }
+
+        .scholarship-sample-modal .sample-preview img[hidden] {
+            display: none;
+        }
+
+        .scholarship-sample-modal .sample-empty-state {
+            margin: 0;
+            color: #6b7280;
+            font-size: 0.95rem;
+            text-align: center;
+        }
+
+        .scholarship-sample-modal .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            padding: 0 1rem 1rem;
+        }
+
+        .scholarship-sample-modal .modal-footer .btn {
+            background: #6b0f1a;
+            color: #fff;
+            border: none;
+            border-radius: 999px;
+            padding: 0.7rem 1.3rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        @media (max-width: 640px) {
+            .scholarship-details-modal .detail-document-item {
+                align-items: center;
+                flex-direction: row;
+                gap: 0.5rem;
+            }
+
+            .scholarship-details-modal .detail-document-link {
+                align-self: center;
+                padding: 0.25rem 0.55rem;
+                font-size: 0.7rem;
+            }
+
+            .scholarship-details-modal .detail-document-label strong {
+                overflow-wrap: anywhere;
+            }
+        }
     </style>
 </head>
 
@@ -925,6 +1172,46 @@ Students from municipalities without accessible colleges or higher education ins
                     <div class="detail-section">
                         <h4><b>Required Documents</b></h4>
                         <ul id="detailsScholarshipDocuments" class="detail-requirements"></ul>
+                        <button type="button" class="detail-document-link" id="detailsScholarshipSampleButton" hidden>View Sample</button>
+                    </div>
+
+                    <div class="detail-section">
+                        <h4><b>How to Apply</b></h4>
+                        <button type="button" class="detail-howto-toggle" id="scholarshipHowToApplyToggle" aria-expanded="false" aria-controls="scholarshipHowToApply">
+                            View Details
+                        </button>
+                        <div id="scholarshipHowToApply" hidden>
+                            <ol class="detail-howto-steps">
+                                <li class="detail-howto-step">
+                                    <div class="detail-step-number">1</div>
+                                    <div class="detail-step-copy">
+                                        <strong>Review the Eligibility Requirements</strong>
+                                        <p>Make sure you meet the eligibility requirements for the selected scholarship.</p>
+                                    </div>
+                                </li>
+                                <li class="detail-howto-step">
+                                    <div class="detail-step-number">2</div>
+                                    <div class="detail-step-copy">
+                                        <strong>Prepare the Required Documents</strong>
+                                        <p>Combine all required documents into one PDF or DOCX file. The combined file must not exceed 2 MB.</p>
+                                    </div>
+                                </li>
+                                <li class="detail-howto-step">
+                                    <div class="detail-step-number">3</div>
+                                    <div class="detail-step-copy">
+                                        <strong>Complete and Submit Your Application</strong>
+                                        <p>Complete the application form, attach your combined document file, review your information, and submit.</p>
+                                    </div>
+                                </li>
+                                <li class="detail-howto-step">
+                                    <div class="detail-step-number">4</div>
+                                    <div class="detail-step-copy">
+                                        <strong>Monitor Your Application Status</strong>
+                                        <p>Check the portal and your registered email for application updates.</p>
+                                    </div>
+                                </li>
+                            </ol>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -932,6 +1219,24 @@ Students from municipalities without accessible colleges or higher education ins
             <div class="details-actions">
                 <p id="detailsAvailabilityMessage" class="availability-modal-message" role="status" hidden></p>
                 <button type="button" class="btn btn-primary" id="detailsApplyBtn">APPLY NOW</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="scholarshipSampleModal" class="scholarship-sample-modal" role="dialog" aria-hidden="true" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="scholarshipSampleTitle">Document Sample</h3>
+                <button class="modal-close" id="scholarshipSampleModalClose" type="button" aria-label="Close document sample modal">✕</button>
+            </div>
+            <div class="modal-content">
+                <div class="sample-preview">
+                    <img id="scholarshipSampleImage" src="" alt="Document sample preview" hidden>
+                    <p id="scholarshipSampleEmptyState" class="sample-empty-state" hidden></p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" id="scholarshipSampleModalDone">Close</button>
             </div>
         </div>
     </div>
@@ -986,11 +1291,11 @@ Students from municipalities without accessible colleges or higher education ins
             
             @php
                 $currentUser = auth()->user();
-                $fullName = trim($currentUser->name ?? '');
-                $nameParts = preg_split('/\s+/', $fullName);
-                $firstNameDefault = old('first_name', $nameParts[0] ?? '');
-                $middleNameDefault = old('middle_name', count($nameParts) > 2 ? $nameParts[1] : '');
-                $lastNameDefault = old('last_name', count($nameParts) > 1 ? $nameParts[count($nameParts) - 1] : '');
+                $fullName = trim((string) ($currentUser->name ?? ''));
+                $parsedName = \App\Support\FullNameParser::parse($fullName);
+                $firstNameDefault = old('first_name', $parsedName['first_name'] ?? '');
+                $middleNameDefault = old('middle_name', $parsedName['middle_name'] ?? '');
+                $lastNameDefault = old('last_name', $parsedName['last_name'] ?? '');
                 $emailDefault = old('email', $currentUser->email ?? '');
                 $studentIdDefault = old('student_id_number', $currentUser->student_id ?? '');
             @endphp
@@ -1029,19 +1334,19 @@ Students from municipalities without accessible colleges or higher education ins
                 <div class="apply-row academic-step-panel active" data-non-academic-step="1">
                     <div>
                         <label>First name</label>
-                        <input class="input" type="text" name="first_name" value="{{ $firstNameDefault }}" required>
+                        <input class="input" type="text" name="first_name" value="{{ $firstNameDefault }}" readonly aria-readonly="true" required>
                     </div>
                     <div>
                         <label>Middle name</label>
-                        <input class="input" type="text" name="middle_name" value="{{ $middleNameDefault }}">
+                        <input class="input" type="text" name="middle_name" value="{{ $middleNameDefault }}" readonly aria-readonly="true">
                     </div>
                     <div>
                         <label>Last name</label>
-                        <input class="input" type="text" name="last_name" value="{{ $lastNameDefault }}" required>
+                        <input class="input" type="text" name="last_name" value="{{ $lastNameDefault }}" readonly aria-readonly="true" required>
                     </div>
                     <div>
                         <label>Suffix</label>
-                        <input class="input" type="text" name="suffix" value="{{ old('suffix') }}">
+                        <input class="input" type="text" name="suffix" value="{{ old('suffix') ?: ($parsedName['suffix'] ?? '') }}" readonly aria-readonly="true">
                     </div>
                     <div>
                         <label>Email address</label>
@@ -1049,7 +1354,7 @@ Students from municipalities without accessible colleges or higher education ins
                     </div>
                     <div>
                         <label>Student ID Number</label>
-                        <input class="input" type="text" name="student_id_number" value="{{ $studentIdDefault }}" inputmode="numeric" maxlength="8" pattern="\d{2}-\d{5}" autocomplete="off" required>
+                        <input class="input" type="text" name="student_id_number" value="{{ $studentIdDefault }}" readonly aria-readonly="true" inputmode="numeric" maxlength="8" pattern="\d{2}-\d{5}" autocomplete="off" required>
                     </div>
                     <div>
                         <label>Course</label>
@@ -1243,11 +1548,12 @@ Students from municipalities without accessible colleges or higher education ins
             </div>
             
             @php
-                $academicEmailDefault = old('email', $currentUser->email ?? '');
-                $academicFirstNameDefault = old('first_name', $firstNameDefault);
-                $academicMiddleNameDefault = old('middle_name', $middleNameDefault);
-                $academicLastNameDefault = old('last_name', $lastNameDefault);
-                $academicStudentIdDefault = old('student_id_number', $currentUser->student_id ?? '');
+                $academicEmailDefault = $currentUser->email ?? '';
+                $academicFirstNameDefault = $parsedName['first_name'] ?? '';
+                $academicMiddleNameDefault = $parsedName['middle_name'] ?? '';
+                $academicLastNameDefault = $parsedName['last_name'] ?? '';
+                $academicSuffixDefault = $parsedName['suffix'] ?? '';
+                $academicStudentIdDefault = $currentUser->student_id ?? '';
             @endphp
 
             <!-- Progress Indicator (moved to top) -->
@@ -1281,19 +1587,19 @@ Students from municipalities without accessible colleges or higher education ins
                 <div class="apply-row academic-step-panel active" data-academic-step="1">
                     <div>
                         <label>First name</label>
-                        <input class="input" type="text" name="first_name" value="{{ $academicFirstNameDefault }}" required>
+                        <input class="input" type="text" name="first_name" value="{{ $academicFirstNameDefault }}" readonly aria-readonly="true" required>
                     </div>
                     <div>
                         <label>Middle name</label>
-                        <input class="input" type="text" name="middle_name" value="{{ $academicMiddleNameDefault }}">
+                        <input class="input" type="text" name="middle_name" value="{{ $academicMiddleNameDefault }}" readonly aria-readonly="true">
                     </div>
                     <div>
                         <label>Last name</label>
-                        <input class="input" type="text" name="last_name" value="{{ $academicLastNameDefault }}" required>
+                        <input class="input" type="text" name="last_name" value="{{ $academicLastNameDefault }}" readonly aria-readonly="true" required>
                     </div>
                     <div>
                         <label>Suffix</label>
-                        <input class="input" type="text" name="suffix" value="{{ old('suffix') }}">
+                        <input class="input" type="text" name="suffix" value="{{ $academicSuffixDefault }}" readonly aria-readonly="true">
                     </div>
                     <div>
                         <label>Email</label>
@@ -1301,7 +1607,7 @@ Students from municipalities without accessible colleges or higher education ins
                     </div>
                     <div>
                         <label>Student ID Number</label>
-                        <input class="input" type="text" name="student_id_number" value="{{ $academicStudentIdDefault }}" inputmode="numeric" maxlength="8" pattern="\d{2}-\d{5}" autocomplete="off" required>
+                        <input class="input" type="text" name="student_id_number" value="{{ $academicStudentIdDefault }}" readonly aria-readonly="true" inputmode="numeric" maxlength="8" pattern="\d{2}-\d{5}" autocomplete="off" required>
                     </div>
                     <div>
                         <label>Course</label>
@@ -1426,7 +1732,8 @@ Students from municipalities without accessible colleges or higher education ins
   <script>
     window.academicScholarshipIdMap = @json($academicScholarshipIdMap ?? []);
     window.nonAcademicScholarshipIdMap = @json($nonAcademicScholarshipIdMap ?? []);
-        window.courseInformationMap = @json(\App\Support\CourseCollegeDepartment::informationMap());
+    window.scholarshipRequiredDocuments = @json($scholarshipRequiredDocuments ?? ['id' => [], 'name' => []]);
+    window.courseInformationMap = @json(\App\Support\CourseCollegeDepartment::informationMap());
     window.scholarshipAvailabilityMessages = @json($scholarshipAvailabilityMessages ?? ['id' => [], 'name' => []]);
     window.scholarshipApplicationDateMessages = @json($scholarshipApplicationDateMessages ?? ['id' => [], 'name' => []]);
     window.scholarshipSlotCounts = @json($scholarshipSlotCounts ?? ['id' => [], 'name' => []]);

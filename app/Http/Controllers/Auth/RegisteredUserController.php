@@ -30,10 +30,22 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $request->merge([
+            'name' => trim((string) $request->input('name', '')),
+            'student_id' => trim((string) $request->input('student_id', '')),
+            'email' => trim((string) $request->input('email', '')),
+        ]);
+
         $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'student_id' => ['required', 'string', 'max:50', 'not_regex:/^\s*$/' ],
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'confirmed', Rules\Password::min(8)->letters()->mixedCase()->numbers()->symbols()],
         ], [
+            'name.required' => 'Full name is required',
+            'name.string' => 'Full name must be a valid text value',
+            'student_id.required' => 'Student ID is required',
+            'student_id.not_regex' => 'Student ID is required',
             'email.required' => 'Email address is required',
             'email.email' => 'Please enter a valid email address',
             'password.confirmed' => 'Passwords do not match',
@@ -42,6 +54,22 @@ class RegisteredUserController extends Controller
 
         $existingUser = User::withTrashed()->where('email', $request->email)->first();
 
+        $studentIdDuplicate = User::withTrashed()
+            ->whereNotNull('student_id')
+            ->whereRaw('LOWER(TRIM(student_id)) = ?', [mb_strtolower($request->student_id)])
+            ->when($existingUser, fn ($query) => $query->where('id', '!=', $existingUser->id))
+            ->where(function ($query) {
+                $query->where('account_status', '!=', 'rejected')
+                    ->orWhereNull('account_status');
+            })
+            ->first();
+
+        if ($studentIdDuplicate) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'student_id' => ['This Student ID is already registered to another account.'],
+            ]);
+        }
+
         if ($existingUser?->email_verified_at && $existingUser->account_status === 'approved') {
             return redirect()->back()->with('error', 'approved');
         }
@@ -49,6 +77,8 @@ class RegisteredUserController extends Controller
         $emailVerificationEnabled = config('registration.email_verification_enabled', true);
         $verificationCode = $emailVerificationEnabled ? (string) random_int(100000, 999999) : null;
         $attributes = [
+            'name' => $request->name,
+            'student_id' => $request->student_id,
             'password' => Hash::make($request->password),
             'email_verified_at' => $emailVerificationEnabled ? null : now(),
             'account_status' => $emailVerificationEnabled ? 'pending' : 'approved',
@@ -63,8 +93,6 @@ class RegisteredUserController extends Controller
             $user = $existingUser;
         } else {
             $user = User::create(array_merge($attributes, [
-                'name' => null,
-                'student_id' => null,
                 'email' => $request->email,
                 'role' => 1,
                 'registered_attempt' => 1,
